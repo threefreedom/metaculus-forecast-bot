@@ -331,6 +331,13 @@ def main() -> int:
     logger.setLevel(logging.INFO)
 
     missing = [n for n in ("METACULUS_TOKEN", "OPENROUTER_API_KEY") if not os.getenv(n)]
+    if args.mode == "check" and missing == ["OPENROUTER_API_KEY"]:
+        waiting = find_new_questions(
+            MetaculusClient(), _setting_list("TOURNAMENTS", DEFAULT_TOURNAMENTS)
+        )
+        print(f"METACULUS_TOKEN works. {len(waiting)} new question(s) waiting.")
+        print("OPENROUTER_API_KEY is not set yet, so the bot cannot forecast.")
+        return 0
     if missing:
         print(f"Not set up yet, nothing was run. Missing: {', '.join(missing)}")
         return 1 if args.mode != "tournament" else 0

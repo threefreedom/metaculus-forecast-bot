@@ -203,3 +203,13 @@ def test_uncapped_or_unreadable_key_is_refused(monkeypatch):
     with pytest.raises(BudgetStop) as e:
         budget.fetch_key_status("secret-key")
     assert "secret-key" not in str(e.value)
+
+
+def test_check_works_before_the_credit_key_arrives(calls, monkeypatch, capsys):
+    monkeypatch.setenv("METACULUS_TOKEN", "t")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setattr(main, "MetaculusClient", lambda: FakeClient({"minibench": [BINARY]}))
+    monkeypatch.setattr(main.sys, "argv", ["main.py", "--mode", "check"])
+    assert main.main() == 0
+    assert "METACULUS_TOKEN works. 1 new" in capsys.readouterr().out
+    assert calls == []
