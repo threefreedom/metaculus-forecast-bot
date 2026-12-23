@@ -1,0 +1,38 @@
+name: 2 Forecast on tournaments
+
+# GitHub drops many scheduled runs, and questions can be open for only 3 hours.
+# So we ask for several starts an hour, and each run keeps checking for 50 minutes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "3 * * * *"
+    - cron: "23 * * * *"
+    - cron: "43 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forecast
+  cancel-in-progress: false
+
+jobs:
+  run:
+    # Does nothing until the owner sets the repository variable BOT_ENABLED to true.
+    if: vars.BOT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - run: python main.py --mode tournament --watch-minutes 50
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TOURNAMENTS: ${{ vars.TOURNAMENTS }}
+          MAX_USD_PER_QUESTION: ${{ vars.MAX_USD_PER_QUESTION }}
+          MAX_USD_PER_DAY: ${{ vars.MAX_USD_PER_DAY }}
